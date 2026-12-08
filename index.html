@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#DC3D24" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="大富翁4" />
+  <meta name="description" content="大富翁4・環球大亨 — 專為 Android 與 iPhone 瀏覽器打造的經典大富翁4手機網頁重製版，包含四張經典地圖、卡片道具、股市銀行、神明附身與觸控小遊戲。" />
+  <title>大富翁4・環球大亨｜手機網頁版</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 1. TITLE SCREEN -->
+  <section id="titleScreen" class="screen">
+    <main class="title-card">
+      <div id="coverArt" class="cover-art" aria-label="大富翁4環球大亨封面插畫"></div>
+      <div class="title-body">
+        <h1 class="game-title">大富翁4・環球大亨</h1>
+        <p class="game-subtitle">Android &amp; iPhone 瀏覽器免安裝・隨時隨地觸控開局</p>
+
+        <div class="title-actions">
+          <button id="btnContinueAuto" class="btn-jade btn-block hidden">▶️ 繼續上次進度</button>
+          <button id="btnNewGame" class="btn-primary btn-block">🎲 開始新遊戲</button>
+          <button id="btnLoadFromTitle" class="btn-gold btn-block">💾 讀取存檔欄位 (SAVE 0~2)</button>
+        </div>
+
+        <div class="title-features">
+          <div class="feat-item">🗺️ 台灣／大陸／日本／美國 4張地圖</div>
+          <div class="feat-item">🃏 18種經典卡片・遙控骰子／炸彈</div>
+          <div class="feat-item">📈 紅綠盤即時股市・銀行結息</div>
+          <div class="feat-item">🧧 財神／土地公／窮神・觸控小遊戲</div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- 2. SETUP SCREEN -->
+  <section id="setupScreen" class="screen hidden">
+    <div class="setup-container">
+      <div class="setup-topbar">
+        <button id="btnBackTitle" class="btn-secondary btn-sm">← 返回</button>
+        <h2>開局設定</h2>
+        <span style="width:68px"></span>
+      </div>
+
+      <div class="setup-section">
+        <div class="setup-label"><span>1. 選擇經典地圖</span><span>4張可選</span></div>
+        <div id="setupMapGrid" class="map-grid"></div>
+      </div>
+
+      <div class="setup-section">
+        <div class="setup-label"><span>2. 選擇你的角色</span><span id="setupCharName">阿土叔</span></div>
+        <div id="setupCharGrid" class="char-grid"></div>
+        <div id="setupCharDetail" class="char-detail-box"></div>
+      </div>
+
+      <div class="setup-section">
+        <div class="setup-label"><span>3. 對戰人數與模式</span></div>
+        <div id="setupPlayersRow" class="pill-row">
+          <button class="pill-btn" data-val="2">2 人</button>
+          <button class="pill-btn active" data-val="3">3 人</button>
+          <button class="pill-btn" data-val="4">4 人</button>
+        </div>
+        <div id="setupModeRow" class="pill-row" style="margin-top:8px">
+          <button class="pill-btn active" data-val="ai">🤖 1人 vs 電腦AI</button>
+          <button class="pill-btn" data-val="hotseat">👥 多人同機輪流玩</button>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <div class="setup-label"><span>4. 初始資金 &amp; 勝利目標</span></div>
+        <div id="setupCashRow" class="pill-row">
+          <button class="pill-btn" data-val="25000">$25,000</button>
+          <button class="pill-btn active" data-val="50000">$50,000</button>
+          <button class="pill-btn" data-val="100000">$100,000</button>
+        </div>
+        <div id="setupGoalRow" class="pill-row" style="margin-top:8px">
+          <button class="pill-btn active" data-val="bankrupt">🏆 淘汰對手</button>
+          <button class="pill-btn" data-val="wealth">💰 先達30萬</button>
+          <button class="pill-btn" data-val="days60">📅 60天結算</button>
+        </div>
+      </div>
+
+      <button id="btnStartMatch" class="btn-primary btn-block" style="min-height:54px;font-size:18px;">
+        🚀 立刻出發環遊世界！
+      </button>
+    </div>
+  </section>
+
+  <!-- 3. MAIN GAME SCREEN -->
+  <section id="gameScreen" class="screen hidden">
+    <!-- Top Compact HUD -->
+    <header class="hud-top">
+      <div class="hud-row-1">
+        <div id="hudDatePill" class="hud-date-pill">第1天 · 物價 1.0x</div>
+        <div class="hud-icon-group">
+          <button id="btnSpeed" class="hud-icon-btn" title="切換遊戲速度">1x</button>
+          <button id="btnBgm" class="hud-icon-btn" title="開關背景音樂">🎵</button>
+          <button id="btnSfx" class="hud-icon-btn active" title="開關音效">🔊</button>
+          <button id="btnSaveMenu" class="hud-icon-btn" title="存檔與選單">💾</button>
+        </div>
+      </div>
+      <div id="playersStrip" class="players-strip"></div>
+    </header>
+
+    <!-- Full Interactive 2.5D Board Canvas -->
+    <div class="board-stage">
+      <canvas id="boardCanvas"></canvas>
+
+      <div id="toastBanner" class="toast-banner empty"></div>
+
+      <div id="diceOverlay" class="dice-overlay hidden">
+        <div id="diceFaces" class="dice-faces">🎲</div>
+        <div id="diceTotal" class="dice-total">前進 6 步！</div>
+      </div>
+
+      <div class="map-controls">
+        <button id="btnZoomIn" class="map-ctrl-btn" title="放大地圖">＋</button>
+        <button id="btnZoomOut" class="map-ctrl-btn" title="縮小地圖">－</button>
+        <button id="btnFollow" class="map-ctrl-btn" title="追蹤目前角色">🎯</button>
+        <button id="btnOverview" class="map-ctrl-btn" title="全覽整張地圖">🗺️</button>
+      </div>
+    </div>
+
+    <!-- Bottom Thumb-Friendly Action Dock -->
+    <footer class="hud-bottom">
+      <div class="turn-status-bar">
+        <span id="turnOwnerLabel">輪到：阿土叔</span>
+        <div id="activeWallet" class="active-wallet"></div>
+      </div>
+      <div class="dock-row">
+        <div class="dock-tools">
+          <button id="btnOpenCards" class="dock-btn">
+            <span class="d-ico">🃏</span>
+            <span id="lblCardCount" class="d-lbl">卡片(0)</span>
+          </button>
+          <button id="btnOpenStock" class="dock-btn">
+            <span class="d-ico">📈</span>
+            <span class="d-lbl">股市</span>
+          </button>
+          <button id="btnOpenBank" class="dock-btn">
+            <span class="d-ico">🏦</span>
+            <span class="d-lbl">銀行</span>
+          </button>
+          <button id="btnOpenRank" class="dock-btn">
+            <span class="d-ico">📊</span>
+            <span class="d-lbl">資產</span>
+          </button>
+        </div>
+
+        <div class="roll-area">
+          <div id="diceCountBar" class="dice-count-bar hidden"></div>
+          <button id="rollBtn" class="btn-primary">🎲 擲骰子</button>
+        </div>
+      </div>
+    </footer>
+  </section>
+
+  <!-- 4. MODAL BOTTOM SHEET -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="modalTitle">標題</h3>
+        <button id="modalCloseBtn" class="modal-close" aria-label="關閉">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>

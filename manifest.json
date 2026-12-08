@@ -1,0 +1,17 @@
+{
+  "name": "大富翁4・環球大亨",
+  "short_name": "大富翁4",
+  "description": "經典《大富翁4》手機網頁重製版 — 支援 Android 與 iOS 瀏覽器直接觸控遊玩",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF8E7",
+  "theme_color": "#D94E2A",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23D94E2A'/%3E%3Crect x='34' y='34' width='124' height='124' rx='26' fill='%23FFF8E7' stroke='%23F4B942' stroke-width='8'/%3E%3Ccircle cx='68' cy='68' r='13' fill='%23D94E2A'/%3E%3Ccircle cx='124' cy='68' r='13' fill='%23D94E2A'/%3E%3Ccircle cx='96' cy='96' r='14' fill='%23F4B942'/%3E%3Ccircle cx='68' cy='124' r='13' fill='%23D94E2A'/%3E%3Ccircle cx='124' cy='124' r='13' fill='%23D94E2A'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
