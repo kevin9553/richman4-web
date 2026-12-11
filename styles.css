@@ -1214,3 +1214,183 @@ html, body {
   color: var(--ink-soft);
   margin-top: 2px;
 }
+
+/* =====================================================================
+   RETRO PC THEME — late-90s Richman-style beveled blue & gold windows
+   ===================================================================== */
+:root {
+  --r-navy: #0E1F52;
+  --r-navy-2: #1A3478;
+  --r-blue: #2D57B8;
+  --r-blue-lt: #8EB4FF;
+  --r-gold: #F6C945;
+  --r-gold-dk: #A9761A;
+  --r-parch: #FFF7DC;
+  --r-bevel: inset 0 2px 0 rgba(255,255,255,0.45), inset 0 -3px 0 rgba(0,0,0,0.3);
+}
+
+html, body { background: var(--r-navy); }
+
+/* Window frame used by panels */
+.title-card,
+.setup-section,
+.modal-sheet {
+  border: 3px solid var(--r-gold) !important;
+  box-shadow: 0 0 0 2px #3A2606, 0 0 0 5px var(--r-gold-dk), 0 12px 30px rgba(0,0,0,0.55) !important;
+  border-radius: 10px !important;
+}
+
+/* ----- Title ----- */
+#titleScreen {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255,255,255,0.12) 0 2px, transparent 3px) 0 0 / 60px 60px,
+    radial-gradient(circle at 70% 60%, rgba(255,255,255,0.08) 0 1.5px, transparent 2.5px) 0 0 / 44px 44px,
+    linear-gradient(180deg, #1B3A8C 0%, #0E1F52 60%, #081333 100%);
+}
+.title-card { background: var(--r-parch); margin-top: 6px; }
+.cover-art { border-bottom: 3px solid var(--r-gold-dk); }
+.game-title {
+  color: #FFE36E !important;
+  -webkit-text-stroke: 1.5px #7A1D0E;
+  text-shadow: 0 3px 0 #7A1D0E, 0 5px 0 #3A0A04, 0 8px 14px rgba(0,0,0,0.35) !important;
+  letter-spacing: 1px;
+}
+.feat-item {
+  background: linear-gradient(180deg, #2A4FA6, #17306E) !important;
+  color: #FFFFFF !important;
+  border: 2px solid var(--r-blue-lt) !important;
+  border-radius: 6px !important;
+  box-shadow: var(--r-bevel);
+}
+
+/* ----- Buttons: chunky bevels ----- */
+.btn-primary, .btn-secondary, .btn-jade, .btn-sky, .btn-gold, .btn-ghost,
+.pill-btn, .chip-btn, .dc-btn {
+  border-radius: 6px !important;
+  border: 2px solid rgba(0,0,0,0.55) !important;
+  box-shadow: var(--r-bevel), 0 3px 0 rgba(0,0,0,0.45) !important;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.35);
+  font-weight: 900;
+}
+.btn-primary { background: linear-gradient(180deg, #F25A3C 0%, #C4271A 100%) !important; color: #FFF8D6 !important; }
+.btn-gold { background: linear-gradient(180deg, #FFE27A 0%, #E0A51F 100%) !important; color: #3A2606 !important; text-shadow: 0 1px 0 rgba(255,255,255,0.5); }
+.btn-jade { background: linear-gradient(180deg, #4ACB6A 0%, #178A3A 100%) !important; color: #FFFFFF !important; }
+.btn-sky { background: linear-gradient(180deg, #4C8DF0 0%, #1F4FB4 100%) !important; color: #FFFFFF !important; }
+.btn-secondary { background: linear-gradient(180deg, #F2EEE2 0%, #CFC6B0 100%) !important; color: #2B1C0E !important; text-shadow: none; }
+.pill-btn { background: linear-gradient(180deg, #FFFFFF, #E4DCC6) !important; color: #2B1C0E !important; text-shadow: none; }
+.pill-btn.active, .dc-btn.active {
+  background: linear-gradient(180deg, #4C8DF0 0%, #1F4FB4 100%) !important;
+  color: #FFF !important;
+  outline: 2px solid var(--r-gold);
+}
+
+/* ----- Setup ----- */
+#setupScreen { background: linear-gradient(180deg, #1B3A8C 0%, #0E1F52 100%) !important; }
+.setup-topbar h2 { color: #FFE36E !important; text-shadow: 0 2px 0 #3A0A04; }
+.setup-section { background: var(--r-parch) !important; }
+.setup-label { color: #7A2E0E !important; }
+.map-opt, .char-card { border-radius: 8px !important; border-width: 2px !important; }
+.map-opt.active, .char-card.active { border-color: #1F4FB4 !important; background: #E3ECFF !important; box-shadow: 0 0 0 2px var(--r-gold) !important; }
+
+/* ----- In-game HUD ----- */
+#gameScreen { background: var(--r-navy) !important; }
+.hud-top {
+  background: linear-gradient(180deg, #2B4FA8 0%, #142C6A 100%) !important;
+  border-bottom: 3px solid var(--r-gold) !important;
+  box-shadow: 0 3px 0 #3A2606, 0 6px 12px rgba(0,0,0,0.35) !important;
+}
+.hud-date-pill {
+  background: #050B1C !important;
+  color: #7CFF8A !important;
+  border: 2px solid #5E6B8C !important;
+  border-radius: 4px !important;
+  font-family: "Courier New", ui-monospace, monospace, 'Noto Sans TC';
+  font-weight: 900 !important;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.8) !important;
+  text-shadow: 0 0 6px rgba(124,255,138,0.6);
+}
+.hud-icon-btn, .map-ctrl-btn {
+  background: linear-gradient(180deg, #4C78D8 0%, #1E3E92 100%) !important;
+  color: #FFFFFF !important;
+  border: 2px solid #0A1638 !important;
+  border-radius: 6px !important;
+  box-shadow: var(--r-bevel), 0 3px 0 rgba(0,0,0,0.5) !important;
+}
+.hud-icon-btn.active { outline: 2px solid var(--r-gold); }
+.p-chip {
+  background: linear-gradient(180deg, #24448F 0%, #10255E 100%) !important;
+  border: 2px solid #6F93E6 !important;
+  border-radius: 8px !important;
+  box-shadow: var(--r-bevel) !important;
+}
+.p-chip.active-turn {
+  border-color: var(--r-gold) !important;
+  box-shadow: 0 0 0 2px #3A2606, 0 0 12px rgba(246,201,69,0.85), var(--r-bevel) !important;
+}
+.p-chip-name { color: #FFFFFF !important; }
+.p-chip-cash { color: #FFE36E !important; text-shadow: 0 1px 0 #000; }
+.p-chip-sub { color: #A9C2FF !important; }
+
+.toast-banner {
+  background: linear-gradient(180deg, rgba(20,44,106,0.96), rgba(9,22,60,0.96)) !important;
+  color: #FFFFFF !important;
+  border: 2px solid var(--r-gold) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 0 0 2px #3A2606, 0 6px 14px rgba(0,0,0,0.4) !important;
+}
+
+.hud-bottom {
+  background: linear-gradient(180deg, #2B4FA8 0%, #10255E 100%) !important;
+  border-top: 3px solid var(--r-gold) !important;
+  box-shadow: 0 -3px 0 #3A2606 !important;
+}
+.turn-status-bar, #turnOwnerLabel { color: #FFFFFF !important; text-shadow: 0 1px 0 #000; }
+.wallet-tag {
+  background: #050B1C !important;
+  color: #FFE36E !important;
+  border: 1.5px solid #5E6B8C !important;
+  border-radius: 4px !important;
+  font-family: "Courier New", ui-monospace, monospace, 'Noto Sans TC';
+  font-weight: 900 !important;
+}
+.dock-btn {
+  background: linear-gradient(180deg, #4C78D8 0%, #1E3E92 100%) !important;
+  border: 2px solid #0A1638 !important;
+  border-radius: 8px !important;
+  box-shadow: var(--r-bevel), 0 3px 0 rgba(0,0,0,0.5) !important;
+}
+.dock-btn .d-lbl { color: #FFFFFF !important; text-shadow: 0 1px 0 #000; }
+#rollBtn {
+  border: 3px solid var(--r-gold) !important;
+  box-shadow: 0 0 0 2px #3A2606, var(--r-bevel), 0 4px 0 rgba(0,0,0,0.55) !important;
+  font-size: 19px;
+}
+
+/* ----- Modal windows: blue title bar + parchment body ----- */
+.modal-backdrop { background: rgba(4, 10, 30, 0.62) !important; }
+.modal-sheet { background: var(--r-parch) !important; overflow: hidden; }
+.modal-header {
+  background: linear-gradient(180deg, #3B68CC 0%, #17306E 100%) !important;
+  border-bottom: 3px solid var(--r-gold) !important;
+}
+.modal-header h3 { color: #FFFFFF !important; text-shadow: 0 2px 0 #000; }
+.modal-close {
+  background: linear-gradient(180deg, #F25A3C, #A8200F) !important;
+  color: #FFF !important;
+  border: 2px solid #3A0A04 !important;
+  border-radius: 5px !important;
+}
+.card-row, .comm-opt, .stock-row, .rank-row, .bank-stat, .target-btn {
+  border-radius: 6px !important;
+}
+.dice-faces { filter: drop-shadow(0 4px 0 rgba(0,0,0,0.4)); }
+.dice-total {
+  color: #FFE36E !important;
+  -webkit-text-stroke: 1px #3A0A04;
+  text-shadow: 0 3px 0 #3A0A04 !important;
+}
+.hud-date-pill.weekend { color: #FF7A7A !important; text-shadow: 0 0 6px rgba(255,90,90,0.6); }
+.bank-closed-note {
+  margin: 0 0 10px; padding: 8px 10px; font-size: 12.5px; font-weight: 800;
+  color: #7A2E0E; background: #FFE9B8; border: 2px solid #E0A51F; border-radius: 6px; text-align: center;
+}

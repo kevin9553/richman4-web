@@ -2,7 +2,7 @@
 import { COVER_SVG, getCharDataUri, preloadArt } from './art.js';
 import { sound } from './audio.js';
 import {
-  CARD_MAP, CARDS, CHANCE_EVENTS, CHARACTERS, COMMERCIAL_TYPES,
+  CARD_MAP, CARDS, CHANCE_EVENTS, CHAR_LINES, CHARACTERS, COMMERCIAL_TYPES,
   DEITIES, MAPS, NEWS_EVENTS, PLAYER_COLORS, RESIDENTIAL_LEVELS,
   STOCKS_TEMPLATE, VEHICLES
 } from './data.js';
@@ -30,6 +30,29 @@ function fmtShortMoney(n) {
 
 function randItem(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
+}
+
+// ===== CALENDAR (day 1 = 1月1日 星期一, non-leap year) =====
+const WEEKDAY_TXT = ['日', '一', '二', '三', '四', '五', '六'];
+function gameDate(day) {
+  const d = new Date(Date.UTC(2018, 0, day));
+  return { month: d.getUTCMonth() + 1, date: d.getUTCDate(), wd: d.getUTCDay() };
+}
+function isWeekend(day) {
+  const wd = gameDate(day).wd;
+  return wd === 0 || wd === 6;
+}
+function daysToMonthEnd(day) {
+  let n = 0;
+  while (gameDate(day + n + 1).date !== 1) n++;
+  return n;
+}
+
+function speak(p, kind, text = null) {
+  if (!renderer || !p || p.bankrupt) return;
+  const lines = CHAR_LINES[p.charId] && CHAR_LINES[p.charId][kind];
+  const msg = text || (lines && lines.length ? randItem(lines) : '');
+  if (msg) renderer.say(p.id, msg, 2300 / Math.max(1, gameSpeed * 0.8));
 }
 
 function sleep(ms) {
@@ -406,12 +429,37 @@ function calcTileToll(tile, visitor = null) {
     }
   }
 
-  // Residential land
-  const lv = tile.level || 0;
-  const lvMult = [0.22, 0.45, 0.85, 1.35, 2.0, 2.9][Math.min(5, lv)];
-  const sameGroup = getDistrictCount(owner.id, tile.group);
-  const chainMult = 1 + Math.max(0, sameGroup - 1) * 0.30;
-  return Math.round(tile.price * lvMult * chainMult * state.priceIndex);
+  // Residential land: like the classic game, every connected lot of the same owner
+  // on the same road segment is charged together.
+  return getConnectedSegment(tile, owner.id)
+    .reduce((sum, t) => sum + baseResidentialToll(t), 0);
+}
+
+function baseResidentialToll(t) {
+  const lvMult = [0.22, 0.45, 0.85, 1.35, 2.0, 2.9][Math.min(5, t.level || 0)];
+  return Math.round(t.price * lvMult * state.priceIndex);
+}
+
+function getConnectedSegment(tile, ownerId) {
+  const n = state.tiles.length;
+  const seg = [tile];
+  const same = (t) => t && t.type === 'land' && t.group === tile.group && t.ownerId === ownerId;
+  for (const dir of [1, -1]) {
+    let i = tile.index;
+    for (let k = 0; k < n; k++) {
+      i = (i + dir + n) % n;
+      const t = state.tiles[i];
+      if (t.type === 'land' && t.group === tile.group) {
+        if (!same(t)) break;
+        if (!seg.includes(t)) seg.push(t);
+      } else if (t.type !== 'land' && t.type !== 'commercial') {
+        continue; // special tiles inside a street don't break it
+      } else {
+        break;
+      }
+    }
+  }
+  return seg;
 }
 
 function calcUpgradeCost(tile, player) {
@@ -474,10 +522,10 @@ function showToast(msg, duration = 2600) {
 
 function updateHUD() {
   if (!state) return;
-  const month = Math.floor((state.day - 1) / 10) + 1;
-  const dayOfMonth = ((state.day - 1) % 10) + 1;
+  const gd = gameDate(state.day);
   const goalTxt = state.goal === 'wealth' ? '目標30萬' : (state.goal === 'days60' ? `${state.day}/60天` : `第${state.day}天`);
-  $('hudDatePill').textContent = `${month}月${dayOfMonth}日 (${goalTxt}) · 物價${state.priceIndex.toFixed(1)}x`;
+  $('hudDatePill').textContent = `${gd.month}月${gd.date}日(${WEEKDAY_TXT[gd.wd]}) ${goalTxt} · 物價${state.priceIndex.toFixed(1)}x`;
+  $('hudDatePill').classList.toggle('weekend', isWeekend(state.day));
 
   const active = currentPlayer();
 
@@ -628,7 +676,7 @@ function onBoardTileTap(tileIndex) {
         <div><strong>目前狀態：</strong>${owner ? `<span style="color:${owner.color};font-weight:900">${owner.name}</span> 持有` : '無主空地'}</div>
         <div><strong>建築等級：</strong>${lvText}</div>
         <div><strong>土地原價：</strong>${fmtMoney(tile.price)}</div>
-        <div><strong>目前過路費：</strong><strong style="color:#DC2626">${owner ? fmtMoney(toll) : '無'}</strong></div>
+        <div><strong>目前過路費：</strong><strong style="color:#DC2626">${owner ? fmtMoney(toll) : '無'}</strong>${owner && tile.type === 'land' && getConnectedSegment(tile, owner.id).length > 1 ? `<span style="font-size:12px;color:#785A46">（同路段 ${getConnectedSegment(tile, owner.id).length} 塊地合併收費）</span>` : ''}</div>
         ${tile.trap ? `<div><strong>路上陷阱：</strong>${tile.trap === 'roadblock' ? '🚧 路障（經過必停）' : '💥 地雷（踩中進醫院）'}</div>` : ''}
         ${deityOnTile ? `<div><strong>駐足神明：</strong>${DEITIES[deityOnTile.deityId].icon} ${DEITIES[deityOnTile.deityId].name}</div>` : ''}
       </div>
@@ -636,7 +684,7 @@ function onBoardTileTap(tileIndex) {
   } else {
     const descMap = {
       start: '每次經過領取 $2,000（小美多領 $1,200），剛好停留領 $3,000！',
-      bank: '經過可免停存取款，剛好停留領取貴賓紅利 $1,500！月底享 10% 存款利息！',
+      bank: '路過或停留都能存提款（週末休息），停留另領貴賓紅利 $1,500！每月月底享 10% 存款利息！',
       hospital: '被地雷或定時炸彈炸傷會送來這裡住院，住院期間免付且不收過路費。',
       prison: '違規事件被送進監獄反省，服刑期間不收過路費。',
       shop: '使用點券購買遙控骰子、路障、定時炸彈、均富卡等 18 種道具卡片！',
@@ -670,6 +718,7 @@ async function executeTurnRoll(forcedSteps = null, skipMove = false) {
   busy = true;
   updateHUD();
   if (renderer) renderer.enableFollow(p);
+  if (Math.random() < 0.35 && !p.hospitalTurns && !p.prisonTurns && !p.sleepTurns) speak(p, 'turn');
 
   // Check Hospital / Prison / Sleep skip turns
   if (p.hospitalTurns > 0) {
@@ -789,6 +838,7 @@ async function executeTurnRoll(forcedSteps = null, skipMove = false) {
         renderer.spawnBurst(p.pos, deity.color, 18);
         renderer.spawnFloatText(p.pos, `${deity.icon}${deity.name}`, deity.color);
         showToast(`${deity.icon} ${deity.name}附身在 ${p.name} 身上！${deity.desc}`, 3000);
+        speak(p, deity.good ? 'good' : 'bad');
         updateHUD();
         await sleep(550 / gameSpeed);
       }
@@ -810,7 +860,9 @@ async function executeTurnRoll(forcedSteps = null, skipMove = false) {
       }
 
       // Passing Bank (before final step): Richman 4 classic pass-by bank!
-      if (tile.type === 'bank' && s < steps) {
+      if (tile.type === 'bank' && s < steps && isWeekend(state.day)) {
+        showToast(`🏦 【${tile.name}】週末休息，下次再來辦理吧！`);
+      } else if (tile.type === 'bank' && s < steps) {
         if (p.isHuman) {
           const wantBank = await promptChoiceModal(
             '🏦 路過銀行',
@@ -823,7 +875,7 @@ async function executeTurnRoll(forcedSteps = null, skipMove = false) {
             ]
           );
           if (wantBank) {
-            await openBankModalAsync();
+            await openBankModalAsync(true);
           }
         } else if (p.cash > 16000) {
           const dep = Math.floor((p.cash - 10000) / 1000) * 1000;
@@ -872,6 +924,7 @@ async function triggerHospitalExplosion(p, msg) {
   renderer.spawnBurst(p.pos, '#EF4444', 26);
   renderer.spawnFloatText(p.pos, '💥 轟隆！', '#DC2626');
   showToast(msg, 3200);
+  speak(p, 'boom');
   await sleep(650 / gameSpeed);
   const hosp = state.tiles.find(t => t.type === 'hospital');
   if (hosp) p.pos = hosp.index;
@@ -917,9 +970,11 @@ async function handleLanding(p, tile) {
       renderer.spawnFloatText(tile.index, '+$1,500 銀行禮', '#0284C7');
       showToast(`🏦 ${p.name} 蒞臨【${tile.name}】，獲得貴賓禮金 $1,500！`);
       updateHUD();
-      if (p.isHuman) {
+      if (isWeekend(state.day)) {
+        showToast(`🏦 ${p.name} 領到禮金 $1,500，但今天是週末，櫃檯沒開！`);
+      } else if (p.isHuman) {
         await sleep(350);
-        await openBankModalAsync();
+        await openBankModalAsync(true);
       } else if (p.cash > 12000) {
         const dep = Math.floor((p.cash - 8000) / 1000) * 1000;
         if (dep > 0) { p.cash -= dep; p.bank += dep; }
@@ -1008,6 +1063,7 @@ async function handlePropertyTile(p, tile) {
         sound.play('buy');
         renderer.spawnBurst(tile.index, p.color, 20);
         renderer.spawnFloatText(tile.index, `買下 ${tile.name}!`, p.color);
+        speak(p, 'buy');
         showToast(`🎉 ${p.name} 買下了【${tile.name}】！`);
         updateHUD();
 
@@ -1023,7 +1079,8 @@ async function handlePropertyTile(p, tile) {
         tile.level = 0;
         sound.play('buy');
         renderer.spawnBurst(tile.index, p.color, 16);
-        renderer.spawnFloatText(tile.index, `AI買地`, p.color);
+        renderer.spawnFloatText(tile.index, `買下 ${tile.name}!`, p.color);
+        speak(p, 'buy');
         showToast(`🏠 ${p.name} 買下了【${tile.name}】！`);
         if (tile.type === 'commercial') {
           const choices = ['hotel', 'mall', 'gas', 'lab'];
@@ -1107,6 +1164,7 @@ async function handlePropertyTile(p, tile) {
         sound.play('build');
         renderer.spawnBurst(tile.index, '#F59E0B', 20);
         renderer.spawnFloatText(tile.index, `升級 Lv.${tile.level}!`, '#16A34A');
+        speak(p, 'build');
         showToast(`🏗️ ${p.name} 將【${tile.name}】升級為 Lv.${tile.level}！`);
       }
     } else if (p.cash >= upCost + 3000) {
@@ -1115,6 +1173,7 @@ async function handlePropertyTile(p, tile) {
       sound.play('build');
       renderer.spawnBurst(tile.index, '#F59E0B', 15);
       renderer.spawnFloatText(tile.index, `Lv.${tile.level}!`, p.color);
+      speak(p, 'build');
       showToast(`🏗️ ${p.name} 將【${tile.name}】升級至 Lv.${tile.level}！`);
     }
     return;
@@ -1213,6 +1272,8 @@ async function handlePropertyTile(p, tile) {
   sound.play('pay');
   renderer.spawnFloatText(tile.index, `-${fmtMoney(toll)}`, '#DC2626');
   showToast(`💸 ${p.name} 支付 ${owner.name} 過路費 ${fmtMoney(toll)}！`);
+  speak(p, 'pay');
+  setTimeout(() => speak(owner, 'earn'), 900 / gameSpeed);
 
   // Hotel Lv.3+ makes visitor rest 1 turn
   if (tile.commercialType === 'hotel' && tile.level >= 3 && !p.bankrupt) {
@@ -1568,8 +1629,9 @@ function advanceTurn() {
 function onNewDay() {
   state.day++;
 
-  // Update stock market daily prices (Red up / Green down)
-  for (const s of state.stocks) {
+  // Stock market only trades on weekdays (closed Sat/Sun like the classic game)
+  const marketOpen = !isWeekend(state.day);
+  for (const s of (marketOpen ? state.stocks : [])) {
     s.prevPrice = s.price;
     const pct = (Math.random() * 2 - 0.97) * s.vol; // slight long-term upward drift
     const clamped = Math.max(-0.10, Math.min(0.10, pct));
@@ -1583,8 +1645,8 @@ function onNewDay() {
     spawnMapDeities(3);
   }
 
-  // Every 10 days = Month-End Bank Interest & Price Index rise!
-  if (state.day % 10 === 1 && state.day > 1) {
+  // Calendar month end: bank interest & price index rise
+  if (gameDate(state.day).date === 1 && state.day > 1) {
     state.priceIndex = Math.min(5.0, Math.round((state.priceIndex + 0.2) * 10) / 10);
     for (const pl of state.players) {
       if (!pl.bankrupt && pl.bank > 0) {
@@ -1594,6 +1656,8 @@ function onNewDay() {
     }
     sound.play('coin');
     showToast(`📅 月底結算！銀行已發放存款利息，物價指數上升至 ${state.priceIndex.toFixed(1)}x！`, 3600);
+  } else if (isWeekend(state.day) && gameDate(state.day).wd === 6) {
+    showToast('📅 週末到了！股市與銀行休息兩天。', 2600);
   }
 }
 
@@ -1693,7 +1757,7 @@ async function runAITurn() {
       }
     }
     // AI light stock investing
-    if (p.bank > 15000 && Math.random() < 0.35) {
+    if (!isWeekend(state.day) && p.bank > 15000 && Math.random() < 0.35) {
       const cheap = state.stocks.filter(s => s.price < 45);
       const pick = randItem(cheap.length ? cheap : state.stocks);
       const lotCost = pick.price * 100;
@@ -2139,6 +2203,7 @@ function openStockModal() {
   const p = currentPlayer();
   if (!p) return;
 
+  const marketClosed = isWeekend(state.day);
   const renderStocks = () => {
     const totalFunds = p.bank + p.cash;
     const html = `
@@ -2146,7 +2211,8 @@ function openStockModal() {
         <span>💰 可用資金：${fmtMoney(totalFunds)}</span>
         <span>📊 持股總值：${fmtMoney(calcStockValue(p))}</span>
       </div>
-      <p style="margin:0 0 8px;font-size:12px;color:#785A46">每張 = 100 股（優先扣銀行存款，紅漲綠跌，每日開盤變動）</p>
+      <p style="margin:0 0 8px;font-size:12px;color:#785A46">每張 = 100 股（優先扣銀行存款，紅漲綠跌，平日開盤變動）</p>
+      ${marketClosed ? '<p class="bank-closed-note">🔒 週末休市，星期一開盤後才能買賣。</p>' : ''}
       ${state.stocks.map(s => {
         const diff = s.price - s.prevPrice;
         const pct = s.prevPrice ? ((diff / s.prevPrice) * 100).toFixed(1) : '0.0';
@@ -2168,10 +2234,10 @@ function openStockModal() {
               <div class="stock-hold">持有 <strong>${lots}</strong> 張（1張 ${fmtMoney(lotCost)}）</div>
             </div>
             <div class="stock-btns">
-              <button class="btn-primary btn-sm" data-act="buy1" data-sid="${s.id}" ${totalFunds < lotCost ? 'disabled' : ''}>買1張</button>
-              <button class="btn-gold btn-sm" data-act="buy5" data-sid="${s.id}" ${totalFunds < lotCost * 5 ? 'disabled' : ''}>買5張</button>
-              <button class="btn-jade btn-sm" data-act="sell1" data-sid="${s.id}" ${lots < 1 ? 'disabled' : ''}>賣1張</button>
-              <button class="btn-secondary btn-sm" data-act="sellall" data-sid="${s.id}" ${lots < 1 ? 'disabled' : ''}>全賣</button>
+              <button class="btn-primary btn-sm" data-act="buy1" data-sid="${s.id}" ${totalFunds < lotCost || marketClosed ? 'disabled' : ''}>買1張</button>
+              <button class="btn-gold btn-sm" data-act="buy5" data-sid="${s.id}" ${totalFunds < lotCost * 5 || marketClosed ? 'disabled' : ''}>買5張</button>
+              <button class="btn-jade btn-sm" data-act="sell1" data-sid="${s.id}" ${lots < 1 || marketClosed ? 'disabled' : ''}>賣1張</button>
+              <button class="btn-secondary btn-sm" data-act="sellall" data-sid="${s.id}" ${lots < 1 || marketClosed ? 'disabled' : ''}>全賣</button>
             </div>
           </div>
         `;
@@ -2181,6 +2247,7 @@ function openStockModal() {
 
     $('modalBody').querySelectorAll('button[data-act]').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (marketClosed) return;
         const s = state.stocks.find(x => x.id === btn.dataset.sid);
         const act = btn.dataset.act;
         const lotCost = Math.round(s.price * 100);
@@ -2218,17 +2285,20 @@ function openStockModal() {
 }
 
 // ===== BANK MODAL =====
-function openBankModalAsync() {
-  return new Promise(resolve => openBankModal(true, resolve));
+function openBankModalAsync(atBank = true) {
+  return new Promise(resolve => openBankModal(true, resolve, atBank));
 }
 
-function openBankModal(blocking = false, onDone = null) {
+function openBankModal(blocking = false, onDone = null, atBank = false) {
   const p = currentPlayer();
   if (!p) return;
+  const closed = isWeekend(state.day);
+  const canTrade = atBank && !closed;
 
   const renderBank = () => {
     const ratePct = p.charId === 'qian' ? '15%' : '10%';
-    const daysToInterest = 10 - ((state.day - 1) % 10);
+    const daysToInterest = daysToMonthEnd(state.day) + 1;
+    const lock = canTrade ? '' : 'disabled';
     const html = `
       <div class="bank-box">
         <div class="bank-stat-grid">
@@ -2244,13 +2314,14 @@ function openBankModal(blocking = false, onDone = null) {
         <p style="margin:0 0 12px;font-size:12.5px;color:#785A46;text-align:center">
           距離下次月底領息（利率 <strong>${ratePct}</strong>）還有 <strong>${daysToInterest}</strong> 天！
         </p>
+        ${canTrade ? '' : `<p class="bank-closed-note">${closed ? '🔒 今天是週末，銀行休息不營業。' : '🔒 存款與提款要到地圖上的銀行辦理（路過或停留都可以）。'}</p>`}
         <div class="bank-actions">
-          <button class="btn-sky btn-sm" data-bact="dep2k" ${p.cash < 2000 ? 'disabled' : ''}>存入 $2,000</button>
-          <button class="btn-jade btn-sm" data-bact="wdr2k" ${p.bank < 2000 ? 'disabled' : ''}>領出 $2,000</button>
-          <button class="btn-sky btn-sm" data-bact="dep5k" ${p.cash < 5000 ? 'disabled' : ''}>存入 $5,000</button>
-          <button class="btn-jade btn-sm" data-bact="wdr5k" ${p.bank < 5000 ? 'disabled' : ''}>領出 $5,000</button>
-          <button class="btn-primary btn-sm" data-bact="depHalf" ${p.cash < 1000 ? 'disabled' : ''}>存一半現金</button>
-          <button class="btn-gold btn-sm" data-bact="wdrAll" ${p.bank <= 0 ? 'disabled' : ''}>全部領出</button>
+          <button class="btn-sky btn-sm" data-bact="dep2k" ${p.cash < 2000 ? 'disabled' : ''} ${lock}>存入 $2,000</button>
+          <button class="btn-jade btn-sm" data-bact="wdr2k" ${p.bank < 2000 ? 'disabled' : ''} ${lock}>領出 $2,000</button>
+          <button class="btn-sky btn-sm" data-bact="dep5k" ${p.cash < 5000 ? 'disabled' : ''} ${lock}>存入 $5,000</button>
+          <button class="btn-jade btn-sm" data-bact="wdr5k" ${p.bank < 5000 ? 'disabled' : ''} ${lock}>領出 $5,000</button>
+          <button class="btn-primary btn-sm" data-bact="depHalf" ${p.cash < 1000 ? 'disabled' : ''} ${lock}>存一半現金</button>
+          <button class="btn-gold btn-sm" data-bact="wdrAll" ${p.bank <= 0 ? 'disabled' : ''} ${lock}>全部領出</button>
         </div>
       </div>
       <button id="btnBankDone" class="btn-secondary btn-block">完成離開</button>
@@ -2262,6 +2333,7 @@ function openBankModal(blocking = false, onDone = null) {
     $('modalBody').querySelectorAll('button[data-bact]').forEach(btn => {
       btn.addEventListener('click', () => {
         const act = btn.dataset.bact;
+        if (!canTrade) return;
         if (act === 'dep2k' && p.cash >= 2000) { p.cash -= 2000; p.bank += 2000; }
         else if (act === 'wdr2k' && p.bank >= 2000) { p.bank -= 2000; p.cash += 2000; }
         else if (act === 'dep5k' && p.cash >= 5000) { p.cash -= 5000; p.bank += 5000; }
